@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="mn" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HSK MASTER — 我的汉语词库</title>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --surface-2: #f0f0f3;
+    --text: #1d1d1f;
+    --text-muted: #6e6e73;
+    --border: rgba(0,0,0,0.08);
+    --accent: #0071e3;
+    --accent-hover: #0077ed;
+    --success: #34c759;
+    --warning: #ff9500;
+    --danger: #ff3b30;
+    --radius: 16px;
+    --shadow: 0 4px 20px rgba(0,0,0,0.04);
+    --sidebar-w: 272px;
+  }
+  [data-theme="dark"] {
+    --bg: #0f0f12;
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --text: #f5f5f7;
+    --text-muted: #98989d;
+    --border: rgba(255,255,255,0.1);
+    --accent: #0a84ff;
+    --accent-hover: #409cff;
+    --shadow: 0 4px 20px rgba(0,0,0,0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+    transition: background 0.25s, color 0.25s;
+  }
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    overflow-y: auto;
+    z-index: 100;
+  }
+  .brand { padding: 4px 10px 18px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+  .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .brand .cn { font-size: 13px; color: var(--accent); font-weight: 600; margin-top: 2px; }
+  .brand p { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .nav-group { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); padding: 10px 12px 4px; font-weight: 600; }
+  .nav-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 12px; border-radius: 10px;
+    font-size: 14px; font-weight: 500;
+    color: var(--text-muted); cursor: pointer;
+    transition: 0.15s; margin-bottom: 2px;
+    border: none; background: transparent; width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: var(--surface-2); color: var(--text); }
+  .nav-item.active { background: var(--accent); color: #fff; }
+  .nav-pill { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--surface-2); color: var(--text-muted); font-weight: 600; }
+  .nav-item.active .nav-pill { background: rgba(255,255,255,0.22); color: #fff; }
+  .sidebar-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .theme-toggle {
+    width: 100%; padding: 9px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .main { margin-left: var(--sidebar-w); flex: 1; padding: 28px 32px; max-width: 1280px; width: 100%; }
+  .section { display: none; animation: fadeIn 0.2s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .page-header { margin-bottom: 22px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+  .page-header h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+  .page-header p { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+  .grid { display: grid; gap: 16px; }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+  .stat-label { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+  .stat-val { font-size: 28px; font-weight: 700; margin-top: 6px; letter-spacing: -0.5px; }
+  .stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .progress-wrap { margin-top: 12px; }
+  .progress-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; font-weight: 500; }
+  .progress-bar { height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.3s ease; }
+  .progress-fill.success { background: var(--success); }
+  .progress-fill.warning { background: var(--warning); }
+  .btn {
+    padding: 9px 16px; border-radius: 10px; border: none;
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    transition: 0.15s; background: var(--accent); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-warning { background: var(--warning); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 6px 12px; font-size: 13px; }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); font-size: 14px; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  label.field-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
+  .flashcard {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px; padding: 34px 26px; text-align: center;
+    box-shadow: var(--shadow); max-width: 660px; margin: 0 auto 16px;
+  }
+  .fc-badge { display: inline-block; padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--text-muted); margin-bottom: 12px; }
+  .fc-hanzi { font-size: 68px; font-weight: 700; line-height: 1.2; margin: 8px 0; cursor: pointer; }
+  .fc-pinyin { font-size: 22px; color: var(--accent); font-weight: 500; margin-bottom: 10px; }
+  .fc-meaning { font-size: 21px; font-weight: 600; margin-bottom: 6px; }
+  .fc-example { background: var(--surface-2); padding: 14px 16px; border-radius: 12px; font-size: 14px; margin-top: 12px; text-align: left; line-height: 1.55; }
+  .fc-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { font-size: 12px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+  .badge-new { background: rgba(0,113,227,0.12); color: var(--accent); }
+  .badge-known { background: rgba(52,199,89,0.15); color: var(--success); }
+  .badge-unsure { background: rgba(255,149,0,0.15); color: var(--warning); }
+  .badge-unknown { background: rgba(255,59,48,0.15); color: var(--danger); }
+  #hanziCanvas { border: 2px dashed var(--border); border-radius: 16px; background: var(--surface); cursor: crosshair; touch-action: none; }
+  .chat-box { height: 390px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface-2); border-radius: 14px; margin-bottom: 12px; }
+  .msg { max-width: 84%; padding: 12px 15px; border-radius: 14px; font-size: 14px; line-height: 1.55; }
+  .msg.ai { background: var(--surface); align-self: flex-start; border: 1px solid var(--border); }
+  .msg.user { background: var(--accent); color: #fff; align-self: flex-end; }
+  .msg-meta { font-size: 11px; opacity: 0.78; margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .candidate-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .cand-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; font-size: 16px; }
+  .cand-btn:hover { border-color: var(--accent); }
+  .mobile-menu-btn { display: none; position: fixed; bottom: 16px; right: 16px; z-index: 200; border-radius: 99px; padding: 12px 18px; box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+  @media (max-width: 860px) {
+    .sidebar { transform: translateX(-100%); transition: transform 0.25s; }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; padding: 20px 16px 80px; }
+    .mobile-menu-btn { display: inline-flex; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <h1>HSK MASTER</h1>
+    <div class="cn">我的汉语词库</div>
+    <p>HSK 1–4 · SRS · Typing · AI Mentor</p>
+  </div>
+  <div class="nav-group">Үндсэн</div>
+  <button class="nav-item active" data-sec="dashboard">Dashboard</button>
+  <button class="nav-item" data-sec="learn">Үг сурах (Flashcard)</button>
+  <button class="nav-item" data-sec="hanzi">Ханз сурах</button>
+  <button class="nav-item" data-sec="typing">Хятад шивэх дасгал</button>
+  <button class="nav-item" data-sec="review">Давтах үгс (SRS) <span class="nav-pill" id="nav-due-pill">0</span></button>
+  <div class="nav-group">Шалгалт & Яриа</div>
+  <button class="nav-item" data-sec="quiz">Шалгалт</button>
+  <button class="nav-item" data-sec="diagnostic">Мэдлэгийн оношилгоо</button>
+  <button class="nav-item" data-sec="tutor">AI Яриа & Зөвлөх</button>
+  <div class="nav-group">Үгийн сан</div>
+  <button class="nav-item" data-sec="vocab">Үгийн сан</button>
+  <button class="nav-item" data-sec="favorites">Дуртай үгс</button>
+  <button class="nav-item" data-sec="custom">Миний үгс</button>
+  <div class="nav-group">Тайлан & Систем</div>
+  <button class="nav-item" data-sec="validator">Бүрэн байдал & Тайлан</button>
+  <button class="nav-item" data-sec="settings">Тохиргоо</button>
+  <div class="sidebar-footer">
+    <button class="theme-toggle" id="themeBtn">Dark / Light горим</button>
+  </div>
+</aside>
+
+<button class="btn mobile-menu-btn" id="mobileMenuBtn">Цэс</button>
+
+<main class="main">
+  <!-- Dashboard -->
+  <section class="section active" id="sec-dashboard">
+    <div class="page-header">
+      <div>
+        <h2>Dashboard</h2>
+        <p>HSK 1–4 сургалт, ханз сэргээлт, шивэх хурд болон AI зөвлөхийн төв</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="switchSec('typing')">Шивэх дасгал</button>
+        <button class="btn btn-secondary btn-sm" onclick="switchSec('tutor')">AI Яриа & Зөвлөх</button>
+        <button class="btn btn-sm" onclick="switchSec('learn')">Үг сурах</button>
+      </div>
+    </div>
+    <div class="grid grid-4" style="margin-bottom:16px;">
+      <div class="card"><div class="stat-label">Нийт бүртгэгдсэн үг</div><div class="stat-val" id="st-total">0</div><div class="stat-sub">Бодит эхлэх + импортолсон</div></div>
+      <div class="card"><div class="stat-label">Мэддэг үгс</div><div class="stat-val" style="color:var(--success)" id="st-known">0</div><div class="stat-sub" id="st-pct">Ахиц: 0%</div></div>
+      <div class="card"><div class="stat-label">Эргэлзэж буй / Мартсан</div><div class="stat-val" style="color:var(--warning)" id="st-unsure">0</div><div class="stat-sub">Сэргээх шаардлагатай</div></div>
+      <div class="card"><div class="stat-label">Өнөөдөр давтах</div><div class="stat-val" style="color:var(--accent)" id="st-due">0</div><div class="stat-sub">Spaced Repetition</div></div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card"><h3 style="margin-bottom:12px;">HSK 1–4 түвшний ахиц</h3><div id="dash-levels"></div></div>
+      <div class="card"><h3 style="margin-bottom:12px;">Стандартын ахиц & Шалгалт</h3><div id="dash-standards"></div><div style="margin-top:14px;font-size:14px;">Сүүлийн шалгалт: <strong id="st-last-quiz">Өгөөгүй</strong></div></div>
+    </div>
+  </section>
+
+  <!-- Flashcards -->
+  <section class="section" id="sec-learn">
+    <div class="page-header">
+      <div><h2>Үг сурах (Flashcard)</h2><p>Карт/спикер дээр дарахад ханзын дуудлага автоматаар сонсогдоно</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="fc-auto-audio" checked style="width:auto;"> Автомат дуудлага</label>
+        <select id="fc-std" style="width:auto;" onchange="fcIdx=0;renderFlashcard()"><option value="ALL">Бүх стандарт</option><option value="2.0">HSK 2.0</option><option value="3.0">HSK 3.0</option></select>
+        <select id="fc-lvl" style="width:auto;" onchange="fcIdx=0;renderFlashcard()"><option value="ALL">Бүх түвшин</option><option value="1">HSK 1</option><option value="2">HSK 2</option><option value="3">HSK 3</option><option value="4">HSK 4</option></select>
+      </div>
+    </div>
+    <div class="flashcard" id="fc-box"></div>
+    <div class="fc-actions">
+      <button class="btn btn-secondary" onclick="prevFC()">Өмнөх</button>
+      <button class="btn" id="fc-speak-btn" onclick="speakCurrentFC()">🔊 Ханзын дуудлага сонсох</button>
+      <button class="btn btn-secondary" onclick="toggleFCPinyin()">Пиньинь</button>
+      <button class="btn btn-secondary" onclick="toggleFCMeaning()">Утга</button>
+      <button class="btn btn-secondary" onclick="nextFC()">Дараах</button>
+    </div>
+    <div class="fc-actions">
+      <button class="btn btn-danger" onclick="rateFC('unknown')">Мартсан / Мэдэхгүй</button>
+      <button class="btn btn-warning" onclick="rateFC('unsure')">Эргэлзэж байна</button>
+      <button class="btn btn-success" onclick="rateFC('known')">Сэргээлээ / Мэднэ</button>
+      <button class="btn btn-secondary" id="fc-fav-btn" onclick="toggleFCFav()">Дуртай</button>
+    </div>
+  </section>
+
+  <!-- Hanzi -->
+  <section class="section" id="sec-hanzi">
+    <div class="page-header"><div><h2>Ханз сурах ба бичих дасгал</h2><p>Ханз дээр дарж дуудлага сонсон, самбар дээр зурж сэргээнэ үү</p></div></div>
+    <div class="grid grid-2">
+      <div class="card">
+        <label class="field-label">Ханз сонгох:</label>
+        <select id="hanzi-select" style="margin-bottom:14px;" onchange="renderHanziDetail()"></select>
+        <div style="text-align:center;">
+          <div id="hz-char" style="font-size:86px;font-weight:700;cursor:pointer;" onclick="speakCN(this.textContent)"></div>
+          <div id="hz-info" style="font-size:14px;color:var(--text-muted);margin-top:6px;"></div>
+          <button class="btn btn-sm" style="margin-top:10px;" onclick="speakCN(document.getElementById('hz-char').textContent)">🔊 Ханз сонсох</button>
+        </div>
+        <div id="hz-words" style="margin-top:16px;font-size:14px;"></div>
+      </div>
+      <div class="card" style="text-align:center;">
+        <h3 style="margin-bottom:10px;">Бичих дасгалын самбар</h3>
+        <canvas id="hanziCanvas" width="280" height="280"></canvas>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;">
+          <button class="btn btn-secondary btn-sm" onclick="clearHanziCanvas()">Цэвэрлэх</button>
+          <button class="btn btn-secondary btn-sm" onclick="toggleGridGuide()">Шугам</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Chinese Typing Trainer -->
+  <section class="section" id="sec-typing">
+    <div class="page-header">
+      <div><h2>Хятад хэлээр шивэх дасгал (Pinyin → Hanzi)</h2><p>Пиньинь бичиж зөв ханзыг сонгох эсвэл ханзыг шууд шивж хурд, нарийвчлалаа сайжруулна уу</p></div>
+      <select id="typ-lvl" style="width:auto;" onchange="loadTypingTarget()"><option value="ALL">Бүх HSK 1–4</option><option value="1">HSK 1</option><option value="2">HSK 2</option><option value="3">HSK 3</option><option value="4">HSK 4</option></select>
+    </div>
+    <div class="grid grid-3" style="margin-bottom:16px;">
+      <div class="card"><div class="stat-label">Зөв шивсэн</div><div class="stat-val" id="typ-ok">0</div></div>
+      <div class="card"><div class="stat-label">Нарийвчлал</div><div class="stat-val" id="typ-acc">100%</div></div>
+      <div class="card"><div class="stat-label">Хурд (CPM)</div><div class="stat-val" id="typ-cpm">0</div></div>
+    </div>
+    <div class="card" style="max-width:740px;margin:0 auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span class="badge badge-new" id="typ-meta">HSK 1</span>
+        <button class="btn btn-secondary btn-sm" onclick="speakCN(currentTypingWord.hanzi)">🔊 Дуудлага сонсох</button>
+      </div>
+      <div style="font-size:38px;font-weight:700;text-align:center;margin:10px 0;" id="typ-prompt">你好</div>
+      <div style="text-align:center;color:var(--accent);font-size:18px;margin-bottom:6px;" id="typ-pinyin">nǐ hǎo</div>
+      <div style="text-align:center;color:var(--text-muted);font-size:14px;margin-bottom:16px;" id="typ-mn">Сайн уу</div>
+      <label class="field-label">1) Пиньинь (аялгагүй эсвэл аялгатай) бичээд ханзын хувилбар сонгох эсвэл 2) Ханзыг шууд шивэх:</label>
+      <input type="text" id="typ-pinyin-input" placeholder="Жишээ: nihao эсвэл nǐ hǎo..." oninput="updatePinyinCandidates()">
+      <div class="candidate-bar" id="typ-candidates"></div>
+      <input type="text" id="typ-hanzi-input" placeholder="Ханз шивэх талбар (энд ханз ороод Enter дарна уу)..." style="margin-top:12px;" onkeydown="if(event.key==='Enter')checkTypingAnswer()">
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+        <button class="btn" onclick="checkTypingAnswer()">Шалгах</button>
+        <button class="btn btn-secondary" onclick="loadTypingTarget()">Дараагийн үг</button>
+      </div>
+      <div id="typ-feedback" style="margin-top:12px;font-size:14px;"></div>
+    </div>
+  </section>
+
+  <!-- Review -->
+  <section class="section" id="sec-review">
+    <div class="page-header"><div><h2>Давтах үгс (SRS)</h2><p>Мартсан болон давтах цаг нь болсон үгс</p></div></div>
+    <div class="card"><div class="table-wrap" id="review-list"></div></div>
+  </section>
+
+  <!-- Quiz & Diagnostic -->
+  <section class="section" id="sec-quiz">
+    <div class="page-header"><div><h2>Шалгалт</h2><p>Хятад ↔ Монгол шалгалт</p></div></div>
+    <div class="card" id="quiz-setup">
+      <div class="grid grid-4" style="margin-bottom:14px;">
+        <div><label class="field-label">Чиглэл</label><select id="qz-dir"><option value="cn2mn">Хятад → Монгол</option><option value="mn2cn">Монгол → Хятад</option></select></div>
+        <div><label class="field-label">Стандарт</label><select id="qz-std"><option value="ALL">Бүх</option><option value="2.0">HSK 2.0</option><option value="3.0">HSK 3.0</option></select></div>
+        <div><label class="field-label">Түвшин</label><select id="qz-lvl"><option value="ALL">Бүх</option><option value="1">HSK 1</option><option value="2">HSK 2</option><option value="3">HSK 3</option><option value="4">HSK 4</option></select></div>
+        <div><label class="field-label">Тоо</label><input type="number" id="qz-count" value="10" min="1" max="100"></div>
+      </div>
+      <button class="btn" onclick="startQuiz(false)">Эхлүүлэх</button>
+    </div>
+    <div class="card" id="quiz-active" style="display:none;max-width:650px;margin:0 auto;">
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-muted);margin-bottom:10px;"><span id="qz-prog"></span><span id="qz-score-live"></span></div>
+      <div id="qz-q" style="font-size:38px;font-weight:700;text-align:center;margin:18px 0;"></div>
+      <div id="qz-opts" class="grid" style="grid-template-columns:1fr 1fr;gap:10px;"></div>
+    </div>
+    <div class="card" id="quiz-result" style="display:none;"></div>
+  </section>
+
+  <section class="section" id="sec-diagnostic">
+    <div class="page-header"><div><h2>Мэдлэгийн оношилгоо</h2><p>HSK 1–4 түвшний үгсийг шалгаж мартсан ханзаа илрүүлэх</p></div></div>
+    <div class="card"><button class="btn" onclick="startQuiz(true)">Оношилгоо эхлүүлэх</button></div>
+  </section>
+
+  <!-- AI Speaking Tutor & Advisor -->
+  <section class="section" id="sec-tutor">
+    <div class="page-header">
+      <div><h2>AI Ярианы багш & Ирээдүйн зөвлөх</h2><p>Микрофоноор ярьж, Хятадын их сургууль, мэргэжил, тэтгэлэг, карьер болон HSK яриагаа хөгжүүлээрэй</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <select id="tutor-mode" style="width:auto;">
+          <option value="Study in China & Career Mentor">Study in China & Major Mentor — Хятадад сурах & Мэргэжил</option>
+          <option value="Daily Conversation">Daily Conversation — Өдөр тутмын яриа</option>
+          <option value="HSK Speaking">HSK Speaking — HSK 1–4 ярианы дасгал</option>
+          <option value="Pronunciation Practice">Pronunciation — Дуудлага засах</option>
+        </select>
+        <select id="mic-lang" style="width:auto;">
+          <option value="zh-CN">Микрофон: Хятад (zh-CN)</option>
+          <option value="mn-MN">Микрофон: Монгол (mn-MN)</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="tutor-auto-voice" checked style="width:auto;"> Автомат дуу</label>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="btn btn-secondary btn-sm" onclick="quickAsk('我想去中国留学，应该选什么专业和大学？请用简单的中文和蒙语解释。')">Хятадын их сургууль & мэргэжил</button>
+        <button class="btn btn-secondary btn-sm" onclick="quickAsk('帮我练习HSK 3-4口语，问我关于未来计划的问题。')">HSK ярианы дасгал</button>
+        <button class="btn btn-secondary btn-sm" onclick="clearTutorChat()">Түүх цэвэрлэх</button>
+      </div>
+      <div class="chat-box" id="tutor-chat"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="tutor-input" placeholder="Хятад эсвэл Монголоор бичих / микрофоноор ярих..." style="flex:1;min-width:220px;" onkeydown="if(event.key==='Enter')sendTutorMsg()">
+        <button class="btn btn-secondary" id="micBtn" onclick="toggleVoiceInput()">🎤 Микрофон</button>
+        <button class="btn" onclick="sendTutorMsg()">Илгээх</button>
+      </div>
+      <div id="mic-status" style="margin-top:8px;font-size:12px;color:var(--text-muted);">Микрофон бэлэн. (HTTPS эсвэл localhost дээр ажиллана.)</div>
+    </div>
+  </section>
+
+  <!-- Vocab / Favorites / Custom -->
+  <section class="section" id="sec-vocab">
+    <div class="page-header"><div><h2>Үгийн сан</h2></div></div>
+    <div class="card" style="margin-bottom:14px;">
+      <div class="grid grid-4">
+        <input type="text" id="v-search" placeholder="Хайх..." oninput="renderVocab()">
+        <select id="v-std" onchange="renderVocab()"><option value="ALL">Бүх</option><option value="2.0">HSK 2.0</option><option value="3.0">HSK 3.0</option></select>
+        <select id="v-lvl" onchange="renderVocab()"><option value="ALL">Бүх</option><option value="1">HSK 1</option><option value="2">HSK 2</option><option value="3">HSK 3</option><option value="4">HSK 4</option></select>
+        <select id="v-status" onchange="renderVocab()"><option value="ALL">Бүх</option><option value="new">Шинэ</option><option value="known">Мэддэг</option><option value="unsure">Эргэлзэж буй</option><option value="unknown">Мартсан</option></select>
+      </div>
+    </div>
+    <div class="card table-wrap"><table id="vocab-table"><thead><tr><th>Ханз</th><th>Пиньинь</th><th>Монгол</th><th>Түвшин</th><th>Стандарт</th><th>Төлөв</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="section" id="sec-favorites"><div class="page-header"><div><h2>Дуртай үгс</h2></div></div><div class="card table-wrap" id="fav-list"></div></section>
+
+  <section class="section" id="sec-custom">
+    <div class="page-header"><div><h2>Миний үгс</h2></div></div>
+    <div class="card" style="margin-bottom:14px;">
+      <div class="grid grid-4" style="margin-bottom:10px;">
+        <input id="cw-hz" placeholder="Ханз">
+        <input id="cw-py" placeholder="Пиньинь">
+        <input id="cw-mn" placeholder="Монгол утга">
+        <select id="cw-lvl"><option value="1">HSK 1</option><option value="2">HSK 2</option><option value="3">HSK 3</option><option value="4">HSK 4</option></select>
+      </div>
+      <button class="btn" onclick="addCustomWord()">Нэмэх</button>
+    </div>
+    <div class="card table-wrap" id="custom-list"></div>
+  </section>
+
+  <!-- Validator -->
+  <section class="section" id="sec-validator">
+    <div class="page-header"><div><h2>Бүрэн байдал & Тайлан</h2><p>Хүснэгтийн хуримтлагдсан зорилт ба давхар нэмэлтийн тайлбар</p></div></div>
+    <div class="card" id="validator-box"></div>
+  </section>
+
+  <!-- Settings -->
+  <section class="section" id="sec-settings">
+    <div class="page-header"><div><h2>Тохиргоо</h2></div></div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">CSV / JSON импорт</h3>
+        <input type="file" accept=".json,.csv" onchange="importVocabFile(event)">
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Нөөцлөх</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn" onclick="exportBackup()">JSON татах</button>
+          <button class="btn btn-danger" onclick="resetAll()">Цэвэрлэх</button>
+        </div>
+      </div>
+      <div class="card" style="grid-column:1/-1;">
+        <h3 style="margin-bottom:10px;">Gemini API түлхүүр</h3>
+        <div style="display:flex;gap:8px;">
+          <input type="password" id="api-key-input" placeholder="AIza...">
+          <button class="btn" onclick="saveApiKey()">Хадгалах</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const DEFAULT_WORDS = [
+  { id:"w1", hanzi:"你好", pinyin:"nǐ hǎo", mn:"Сайн уу", pos:"Хэллэг", ex:"你好！我想去中国留学。", exPy:"Nǐ hǎo! Wǒ xiǎng qù Zhōngguó liúxué.", exMn:"Сайн уу! Би Хятадад суралцахыг хүсэж байна.", level:1, std:"2.0", status:"known", fav:false, due:Date.now(), custom:false },
+  { id:"w2", hanzi:"谢谢", pinyin:"xièxie", mn:"Баярлалаа", pos:"Үйл үг", ex:"谢谢老师的帮助。", exPy:"Xièxie lǎoshī de bāngzhù.", exMn:"Багшийн тусламжид баярлалаа.", level:1, std:"2.0", status:"known", fav:false, due:Date.now(), custom:false },
+  { id:"w3", hanzi:"学习", pinyin:"xuéxí", mn:"Сурах", pos:"Үйл үг", ex:"我每天学习汉语和打字。", exPy:"Wǒ měitiān xuéxí hànyǔ hé dǎzì.", exMn:"Би өдөр бүр хятад хэл болон шивэх дасгал хийдэг.", level:1, std:"2.0", status:"new", fav:true, due:Date.now(), custom:false },
+  { id:"w4", hanzi:"朋友", pinyin:"péngyou", mn:"Найз", pos:"Нэр үг", ex:"我有很多中国朋友。", exPy:"Wǒ yǒu hěn duō Zhōngguó péngyou.", exMn:"Надад олон хятад найз бий.", level:1, std:"3.0", status:"known", fav:false, due:Date.now(), custom:false },
+  { id:"w5", hanzi:"大学", pinyin:"dàxué", mn:"Их сургууль", pos:"Нэр үг", ex:"我想考上好的大学。", exPy:"Wǒ xiǎng kǎoshàng hǎo de dàxué.", exMn:"Би сайн их сургуульд орохыг хүсэж байна.", level:2, std:"3.0", status:"unsure", fav:true, due:Date.now(), custom:false },
+  { id:"w6", hanzi:"准备", pinyin:"zhǔnbèi", mn:"Бэлтгэх", pos:"Үйл үг", ex:"我正在准备HSK考试。", exPy:"Wǒ zhèngzài zhǔnbèi HSK kǎoshì.", exMn:"Би HSK шалгалтандаа бэлдэж байна.", level:2, std:"3.0", status:"new", fav:false, due:Date.now(), custom:false },
+  { id:"w7", hanzi:"习惯", pinyin:"xíguàn", mn:"Дадал, зуршил", pos:"Нэр үг", ex:"习惯用拼音打字很快。", exPy:"Xíguàn yòng pīnyīn dǎzì hěn kuài.", exMn:"Пиньиньээр шивж дадвал маш хурдан.", level:3, std:"2.0", status:"unsure", fav:false, due:Date.now(), custom:false },
+  { id:"w8", hanzi:"专业", pinyin:"zhuānyè", mn:"Мэргэжил", pos:"Нэр үг", ex:"你打算选什么专业？", exPy:"Nǐ dǎsuàn xuǎn shénme zhuānyè?", exMn:"Чи ямар мэргэжил сонгохоор төлөвлөж байна вэ?", level:3, std:"3.0", status:"new", fav:true, due:Date.now(), custom:false },
+  { id:"w9", hanzi:"坚持", pinyin:"jiānchí", mn:"Тууштай байх", pos:"Үйл үг", ex:"记汉字需要坚持。", exPy:"Jì hànzì xūyào jiānchí.", exMn:"Ханз тогтооход тууштай байх хэрэгтэй.", level:4, std:"2.0", status:"unknown", fav:false, due:Date.now(), custom:false },
+  { id:"w10", hanzi:"交流", pinyin:"jiāoliú", mn:"Харилцах", pos:"Үйл үг", ex:"用中文交流很重要。", exPy:"Yòng zhōngwén jiāoliú hěn zhòngyào.", exMn:"Хятад хэлээр харилцах нь чухал.", level:4, std:"3.0", status:"new", fav:false, due:Date.now(), custom:false }
+];
+
+const REQ_COUNTS = { "2.0": { words: 1200 }, "3.0": { words: 3245 } };
+
+let state = JSON.parse(localStorage.getItem("hsk_master_v4")) || {
+  words: DEFAULT_WORDS,
+  lastQuiz: null,
+  apiKey: "",
+  theme: "light",
+  tutorChat: [{ role: "ai", text: "你好！我是你的中文口语老师兼升学顾问。你可以问我关于学汉字、打字、HSK 1–4，或者去中国读大学和选专业的问题！" }],
+  typingStats: { ok: 0, total: 0, startTime: null, chars: 0 }
+};
+
+function save() { localStorage.setItem("hsk_master_v4", JSON.stringify(state)); }
+document.documentElement.setAttribute("data-theme", state.theme || "light");
+
+function switchSec(sec) {
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  document.getElementById("sec-" + sec).classList.add("active");
+  document.querySelector(`.nav-item[data-sec="${sec}"]`).classList.add("active");
+  document.getElementById("sidebar").classList.remove("open");
+  if (sec === "dashboard") renderDashboard();
+  if (sec === "learn") renderFlashcard();
+  if (sec === "hanzi") initHanziSec();
+  if (sec === "typing") loadTypingTarget();
+  if (sec === "review") renderReview();
+  if (sec === "tutor") renderTutor();
+  if (sec === "vocab") renderVocab();
+  if (sec === "favorites") renderFavorites();
+  if (sec === "custom") renderCustom();
+  if (sec === "validator") renderValidator();
+}
+document.querySelectorAll(".nav-item").forEach(b => b.addEventListener("click", () => switchSec(b.dataset.sec)));
+document.getElementById("mobileMenuBtn").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
+document.getElementById("themeBtn").addEventListener("click", () => {
+  state.theme = state.theme === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", state.theme);
+  save();
+});
+
+function speakCN(text) {
+  if (!("speechSynthesis" in window)) return;
+  const clean = (text || "").replace(/[a-zA-Z0-9\u0400-\u04FF()（）!！?？.,，。：:]/g, " ").trim();
+  if (!clean) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = "zh-CN";
+  u.rate = 0.92;
+  window.speechSynthesis.speak(u);
+}
+
+/* Dashboard */
+function renderDashboard() {
+  const w = state.words;
+  const known = w.filter(x => x.status === "known").length;
+  const unsure = w.filter(x => x.status === "unsure" || x.status === "unknown").length;
+  const due = w.filter(x => (x.due || 0) <= Date.now()).length;
+  const pct = w.length ? Math.round(known / w.length * 100) : 0;
+  document.getElementById("st-total").textContent = w.length;
+  document.getElementById("st-known").textContent = known;
+  document.getElementById("st-pct").textContent = `Ахиц: ${pct}%`;
+  document.getElementById("st-unsure").textContent = unsure;
+  document.getElementById("st-due").textContent = due;
+  document.getElementById("nav-due-pill").textContent = due;
+  document.getElementById("st-last-quiz").textContent = state.lastQuiz ? `${state.lastQuiz.score}/${state.lastQuiz.total} (${state.lastQuiz.pct}%)` : "Өгөөгүй";
+
+  document.getElementById("dash-levels").innerHTML = [1,2,3,4].map(l => {
+    const arr = w.filter(x => x.level == l);
+    const k = arr.filter(x => x.status === "known").length;
+    const p = arr.length ? Math.round(k / arr.length * 100) : 0;
+    return `<div class="progress-wrap"><div class="progress-head"><span>HSK ${l}</span><span>${k}/${arr.length} (${p}%)</span></div><div class="progress-bar"><div class="progress-fill ${p===100?'success':''}" style="width:${p}%"></div></div></div>`;
+  }).join("");
+
+  document.getElementById("dash-standards").innerHTML = ["2.0","3.0"].map(s => {
+    const arr = w.filter(x => x.std === s);
+    const k = arr.filter(x => x.status === "known").length;
+    const p = arr.length ? Math.round(k / arr.length * 100) : 0;
+    return `<div class="progress-wrap"><div class="progress-head"><span>HSK ${s}</span><span>${k}/${arr.length} (${p}%)</span></div><div class="progress-bar"><div class="progress-fill warning" style="width:${p}%"></div></div></div>`;
+  }).join("");
+}
+
+/* Flashcards */
+let fcIdx = 0, fcShowPy = true, fcShowMn = true;
+function getFilteredFC() {
+  const std = document.getElementById("fc-std").value;
+  const lvl = document.getElementById("fc-lvl").value;
+  return state.words.filter(w => (std==="ALL"||w.std===std) && (lvl==="ALL"||w.level==lvl));
+}
+function renderFlashcard() {
+  const list = getFilteredFC();
+  const box = document.getElementById("fc-box");
+  if (!list.length) { box.innerHTML = "<p>Үг олдсонгүй.</p>"; return; }
+  if (fcIdx >= list.length) fcIdx = 0;
+  const w = list[fcIdx];
+  box.innerHTML = `
+    <div class="fc-badge">HSK ${w.level} · ${w.std} · ${fcIdx+1}/${list.length}</div>
+    <div class="fc-hanzi" onclick="speakCN('${w.hanzi}')">${w.hanzi}</div>
+    <div class="fc-pinyin">${fcShowPy ? w.pinyin : "••••"}</div>
+    <div class="fc-meaning">${fcShowMn ? w.mn : "••••"}</div>
+    ${w.ex ? `<div class="fc-example"><strong>${w.ex}</strong><br>${fcShowPy ? (w.exPy||"") : ""}<br><span style="color:var(--text-muted)">${fcShowMn ? (w.exMn||"") : ""}</span></div>` : ""}
+  `;
+  document.getElementById("fc-fav-btn").textContent = w.fav ? "Дуртайгаас хасах" : "Дуртай";
+  if (document.getElementById("fc-auto-audio").checked) speakCN(w.hanzi);
+}
+function speakCurrentFC() { const l = getFilteredFC(); if (l.length) speakCN(l[fcIdx].hanzi); }
+function nextFC() { fcIdx++; renderFlashcard(); }
+function prevFC() { const l = getFilteredFC().length; fcIdx = (fcIdx - 1 + l) % l; renderFlashcard(); }
+function toggleFCPinyin() { fcShowPy = !fcShowPy; renderFlashcard(); }
+function toggleFCMeaning() { fcShowMn = !fcShowMn; renderFlashcard(); }
+function rateFC(status) {
+  const l = getFilteredFC(); if (!l.length) return;
+  const w = l[fcIdx];
+  w.status = status;
+  const day = 86400000;
+  w.due = status === "known" ? Date.now() + 3*day : status === "unsure" ? Date.now() + day : Date.now();
+  save(); nextFC();
+}
+function toggleFCFav() { const l = getFilteredFC(); if (!l.length) return; l[fcIdx].fav = !l[fcIdx].fav; save(); renderFlashcard(); }
+
+/* Hanzi Canvas */
+let showGuide = true, drawing = false;
+const canvas = document.getElementById("hanziCanvas");
+const ctx = canvas.getContext("2d");
+function drawGridGuide() {
+  if (!showGuide) return;
+  ctx.save(); ctx.strokeStyle = "rgba(150,150,150,0.35)"; ctx.setLineDash([5,5]);
+  ctx.beginPath(); ctx.moveTo(140,0); ctx.lineTo(140,280); ctx.moveTo(0,140); ctx.lineTo(280,140); ctx.stroke(); ctx.restore();
+}
+function toggleGridGuide() { showGuide = !showGuide; clearHanziCanvas(); }
+function clearHanziCanvas() { ctx.clearRect(0,0,canvas.width,canvas.height); drawGridGuide(); }
+function getPos(e) { const r = canvas.getBoundingClientRect(); const cx = e.touches?e.touches[0].clientX:e.clientX; const cy = e.touches?e.touches[0].clientY:e.clientY; return { x: cx-r.left, y: cy-r.top }; }
+canvas.addEventListener("mousedown", e => { drawing=true; const p=getPos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); });
+canvas.addEventListener("mousemove", e => { if(!drawing)return; const p=getPos(e); ctx.lineWidth=7; ctx.lineCap="round"; ctx.strokeStyle="#0071e3"; ctx.lineTo(p.x,p.y); ctx.stroke(); });
+window.addEventListener("mouseup", () => drawing=false);
+canvas.addEventListener("touchstart", e => { e.preventDefault(); drawing=true; const p=getPos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); });
+canvas.addEventListener("touchmove", e => { e.preventDefault(); if(!drawing)return; const p=getPos(e); ctx.lineWidth=7; ctx.lineCap="round"; ctx.strokeStyle="#0071e3"; ctx.lineTo(p.x,p.y); ctx.stroke(); });
+canvas.addEventListener("touchend", () => drawing=false);
+
+function getUniqueHanzi() {
+  const s = new Set();
+  state.words.forEach(w => { for (const c of w.hanzi) if (/[\u4e00-\u9fff]/.test(c)) s.add(c); });
+  return Array.from(s);
+}
+function initHanziSec() {
+  const sel = document.getElementById("hanzi-select");
+  sel.innerHTML = getUniqueHanzi().map(c => `<option value="${c}">${c}</option>`).join("");
+  renderHanziDetail(); drawGridGuide();
+}
+function renderHanziDetail() {
+  const ch = document.getElementById("hanzi-select").value; if (!ch) return;
+  document.getElementById("hz-char").textContent = ch;
+  const m = state.words.filter(w => w.hanzi.includes(ch));
+  document.getElementById("hz-info").textContent = `${m.length} үгэнд орсон`;
+  document.getElementById("hz-words").innerHTML = m.map(x => `<div style="padding:7px 0;border-bottom:1px solid var(--border);"><strong>${x.hanzi}</strong> (${x.pinyin}) — ${x.mn}</div>`).join("");
+}
+
+/* Chinese Typing Trainer */
+let currentTypingWord = DEFAULT_WORDS[0];
+function stripTone(s) {
+  return (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "").toLowerCase();
+}
+function loadTypingTarget() {
+  const lvl = document.getElementById("typ-lvl").value;
+  const pool = state.words.filter(w => lvl === "ALL" || w.level == lvl);
+  currentTypingWord = pool[Math.floor(Math.random() * pool.length)] || DEFAULT_WORDS[0];
+  document.getElementById("typ-meta").textContent = `HSK ${currentTypingWord.level}`;
+  document.getElementById("typ-prompt").textContent = currentTypingWord.hanzi;
+  document.getElementById("typ-pinyin").textContent = currentTypingWord.pinyin;
+  document.getElementById("typ-mn").textContent = currentTypingWord.mn;
+  document.getElementById("typ-pinyin-input").value = "";
+  document.getElementById("typ-hanzi-input").value = "";
+  document.getElementById("typ-candidates").innerHTML = "";
+  document.getElementById("typ-feedback").textContent = "";
+  if (!state.typingStats.startTime) state.typingStats.startTime = Date.now();
+  renderTypingStats();
+}
+function updatePinyinCandidates() {
+  const q = stripTone(document.getElementById("typ-pinyin-input").value);
+  const bar = document.getElementById("typ-candidates");
+  if (!q) { bar.innerHTML = ""; return; }
+  const matches = state.words.filter(w => stripTone(w.pinyin).includes(q)).slice(0, 6);
+  bar.innerHTML = matches.map(m => `<button class="cand-btn" type="button" onclick="pickCandidate('${m.hanzi}')">${m.hanzi} <span style="font-size:11px;color:var(--text-muted)">${m.pinyin}</span></button>`).join("");
+}
+function pickCandidate(hz) {
+  const inp = document.getElementById("typ-hanzi-input");
+  inp.value = (inp.value + hz);
+  inp.focus();
+}
+function checkTypingAnswer() {
+  const ans = document.getElementById("typ-hanzi-input").value.trim();
+  const fb = document.getElementById("typ-feedback");
+  state.typingStats.total++;
+  if (ans === currentTypingWord.hanzi) {
+    state.typingStats.ok++;
+    state.typingStats.chars += ans.length;
+    currentTypingWord.status = "known";
+    fb.innerHTML = `<span style="color:var(--success);font-weight:600;">✓ Зөв! ${currentTypingWord.hanzi} (${currentTypingWord.pinyin})</span>`;
+    speakCN(currentTypingWord.hanzi);
+  } else {
+    currentTypingWord.status = "unsure";
+    fb.innerHTML = `<span style="color:var(--danger);font-weight:600;">✕ Зөв ханз: ${currentTypingWord.hanzi} (${currentTypingWord.pinyin})</span>`;
+  }
+  save(); renderTypingStats();
+}
+function renderTypingStats() {
+  const s = state.typingStats;
+  const acc = s.total ? Math.round(s.ok / s.total * 100) : 100;
+  const mins = Math.max(0.1, (Date.now() - (s.startTime || Date.now())) / 60000);
+  const cpm = Math.round(s.chars / mins);
+  document.getElementById("typ-ok").textContent = s.ok;
+  document.getElementById("typ-acc").textContent = acc + "%";
+  document.getElementById("typ-cpm").textContent = cpm;
+}
+
+/* Quiz */
+let qzList=[], qzIdx=0, qzScore=0, qzWrong=[], qzDir="cn2mn";
+function startQuiz(isDiag) {
+  if (isDiag) switchSec("quiz");
+  qzDir = document.getElementById("qz-dir").value;
+  const std = document.getElementById("qz-std").value, lvl = document.getElementById("qz-lvl").value;
+  let pool = isDiag ? [...state.words] : state.words.filter(w => (std==="ALL"||w.std===std) && (lvl==="ALL"||w.level==lvl));
+  if (pool.length < 2) return;
+  pool.sort(() => Math.random()-0.5);
+  qzList = pool.slice(0, Math.min(pool.length, isDiag?8:(parseInt(document.getElementById("qz-count").value)||10)));
+  qzIdx=0; qzScore=0; qzWrong=[];
+  document.getElementById("quiz-setup").style.display="none";
+  document.getElementById("quiz-result").style.display="none";
+  document.getElementById("quiz-active").style.display="block";
+  renderQuizQ();
+}
+function renderQuizQ() {
+  const cur = qzList[qzIdx];
+  document.getElementById("qz-prog").textContent = `${qzIdx+1} / ${qzList.length}`;
+  document.getElementById("qz-score-live").textContent = `Зөв: ${qzScore}`;
+  document.getElementById("qz-q").textContent = qzDir==="cn2mn"?cur.hanzi:cur.mn;
+  if (qzDir==="cn2mn") speakCN(cur.hanzi);
+  let opts = [cur];
+  for (const o of state.words.filter(w=>w.id!==cur.id).sort(()=>Math.random()-0.5)) { if (opts.length>=4) break; opts.push(o); }
+  opts.sort(()=>Math.random()-0.5);
+  document.getElementById("qz-opts").innerHTML = opts.map(o=>`<button class="btn btn-secondary" onclick="answerQuiz('${o.id}')">${qzDir==="cn2mn"?o.mn:o.hanzi}</button>`).join("");
+}
+function answerQuiz(id) {
+  const cur = qzList[qzIdx];
+  if (id===cur.id) { qzScore++; cur.status="known"; } else { qzWrong.push(cur); cur.status="unsure"; }
+  save(); qzIdx++;
+  if (qzIdx>=qzList.length) finishQuiz(); else renderQuizQ();
+}
+function finishQuiz() {
+  const pct = Math.round(qzScore/qzList.length*100);
+  state.lastQuiz = { score:qzScore, total:qzList.length, pct }; save();
+  document.getElementById("quiz-active").style.display="none";
+  const res = document.getElementById("quiz-result"); res.style.display="block";
+  res.innerHTML = `<h3>Үр дүн: ${qzScore}/${qzList.length} (${pct}%)</h3><button class="btn" style="margin-top:12px;" onclick="document.getElementById('quiz-setup').style.display='block';document.getElementById('quiz-result').style.display='none';">Дахин</button>`;
+}
+
+/* Review / Vocab / Favorites / Custom */
+function renderReview() {
+  const due = state.words.filter(w => (w.due||0)<=Date.now());
+  document.getElementById("review-list").innerHTML = due.length ? `<table><thead><tr><th>Ханз</th><th>Пиньинь</th><th>Монгол</th><th></th></tr></thead><tbody>${due.map(w=>`<tr><td><strong>${w.hanzi}</strong></td><td>${w.pinyin}</td><td>${w.mn}</td><td><button class="btn btn-secondary btn-sm" onclick="speakCN('${w.hanzi}')">🔊</button></td></tr>`).join("")}</tbody></table>` : "<p>Давтах үг алга.</p>";
+}
+function renderVocab() {
+  const q = document.getElementById("v-search").value.toLowerCase();
+  const std = document.getElementById("v-std").value, lvl = document.getElementById("v-lvl").value, st = document.getElementById("v-status").value;
+  const rows = state.words.filter(w => (std==="ALL"||w.std===std)&&(lvl==="ALL"||w.level==lvl)&&(st==="ALL"||w.status===st)&&(w.hanzi.includes(q)||w.pinyin.toLowerCase().includes(q)||w.mn.toLowerCase().includes(q)));
+  document.querySelector("#vocab-table tbody").innerHTML = rows.map(w=>`<tr><td><strong>${w.hanzi}</strong></td><td>${w.pinyin}</td><td>${w.mn}</td><td>HSK ${w.level}</td><td>${w.std}</td><td><span class="badge badge-${w.status}">${w.status}</span></td><td><button class="btn btn-secondary btn-sm" onclick="speakCN('${w.hanzi}')">🔊</button></td></tr>`).join("");
+}
+function renderFavorites() {
+  const favs = state.words.filter(w=>w.fav);
+  document.getElementById("fav-list").innerHTML = favs.length ? `<table><thead><tr><th>Ханз</th><th>Пиньинь</th><th>Монгол</th></tr></thead><tbody>${favs.map(w=>`<tr><td><strong>${w.hanzi}</strong></td><td>${w.pinyin}</td><td>${w.mn}</td></tr>`).join("")}</tbody></table>` : "<p>Дуртай үг алга.</p>";
+}
+function addCustomWord() {
+  const hanzi=document.getElementById("cw-hz").value.trim(), pinyin=document.getElementById("cw-py").value.trim(), mn=document.getElementById("cw-mn").value.trim();
+  if(!hanzi||!mn) return;
+  state.words.unshift({id:"cw_"+Date.now(),hanzi,pinyin,mn,level:parseInt(document.getElementById("cw-lvl").value),std:"3.0",status:"new",fav:false,due:Date.now(),custom:true});
+  save(); renderCustom();
+}
+function renderCustom() {
+  const list = state.words.filter(w=>w.custom);
+  document.getElementById("custom-list").innerHTML = list.length ? `<table><thead><tr><th>Ханз</th><th>Пиньинь</th><th>Монгол</th></tr></thead><tbody>${list.map(w=>`<tr><td>${w.hanzi}</td><td>${w.pinyin}</td><td>${w.mn}</td></tr>`).join("")}</tbody></table>` : "<p>Хоосон.</p>";
+}
+
+/* Validator */
+function renderValidator() {
+  const h2 = state.words.filter(w=>w.std==="2.0").length;
+  const h3 = state.words.filter(w=>w.std==="3.0").length;
+  const combinedTarget = REQ_COUNTS["2.0"].words + REQ_COUNTS["3.0"].words;
+  document.getElementById("validator-box").innerHTML = `
+    <p style="font-size:14px;line-height:1.6;margin-bottom:14px;">
+      Хүснэгтийн хуримтлагдсан зорилт: <strong>HSK 2.0 (1–4) = 1,200</strong>, <strong>HSK 3.0 (1–4) = 3,245</strong>, нийт <strong>${combinedTarget.toLocaleString()}</strong>.
+      (9,512 гэдэг нь багануудын хуримтлагдсан мөрүүдийг давхар нэмсэн нийлбэр тул бодит зорилт болгон ашиглаагүй.)
+    </p>
+    <div class="progress-wrap"><div class="progress-head"><span>HSK 2.0</span><span>${h2} / 1,200</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100,h2/1200*100)}%"></div></div></div>
+    <div class="progress-wrap"><div class="progress-head"><span>HSK 3.0</span><span>${h3} / 3,245</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100,h3/3245*100)}%"></div></div></div>
+  `;
+}
+
+/* AI Tutor + Voice Input */
+let activeRec = null;
+function toggleVoiceInput() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const status = document.getElementById("mic-status");
+  const btn = document.getElementById("micBtn");
+  if (!SR) { status.textContent = "Энэ хөтөч Web Speech API дэмжихгүй байна. Chrome эсвэл Edge ашиглана уу."; return; }
+  if (location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+    status.textContent = "Микрофон ажиллахын тулд HTTPS эсвэл localhost дээр нээнэ үү.";
+    return;
+  }
+  if (activeRec) { try { activeRec.stop(); } catch(e){} activeRec=null; btn.textContent="🎤 Микрофон"; return; }
+  const rec = new SR();
+  activeRec = rec;
+  rec.lang = document.getElementById("mic-lang").value || "zh-CN";
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  btn.textContent = "⏹ Зогсоох";
+  status.textContent = "Сонсож байна... Яриагаа дуусахад автоматаар илгээгдэнэ.";
+  const inp = document.getElementById("tutor-input");
+  let finalTxt = "";
+  rec.onresult = e => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalTxt += t; else interim += t;
+    }
+    inp.value = (finalTxt || interim).trim();
+  };
+  rec.onerror = e => {
+    activeRec=null; btn.textContent="🎤 Микрофон";
+    status.textContent = e.error === "not-allowed" ? "Микрофоны эрх хаалттай байна. Хөтчийн тохиргооноос Allow болгоно уу." : "Микрофоны алдаа: " + e.error;
+  };
+  rec.onend = () => {
+    activeRec=null; btn.textContent="🎤 Микрофон";
+    if (inp.value.trim()) { sendTutorMsg(); }
+    else status.textContent = "Яриа сонсогдсонгүй. Дахин дарж ярина уу.";
+  };
+  try { rec.start(); } catch (err) { activeRec=null; btn.textContent="🎤 Микрофон"; status.textContent = err.message; }
+}
+function quickAsk(q) { document.getElementById("tutor-input").value = q; sendTutorMsg(); }
+function clearTutorChat() { state.tutorChat = [{ role:"ai", text:"你好！我们重新开始吧。你想聊什么？" }]; save(); renderTutor(); }
+function renderTutor() {
+  const box = document.getElementById("tutor-chat");
+  box.innerHTML = (state.tutorChat||[]).map(m => `
+    <div class="msg ${m.role}">${m.text.replace(/\n/g,"<br>")}
+      ${m.role==="ai"?`<div class="msg-meta"><button class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:11px;" onclick='speakCN(${JSON.stringify(m.text)})'>🔊 Сонсох</button></div>`:""}
+    </div>`).join("");
+  box.scrollTop = box.scrollHeight;
+}
+async function sendTutorMsg() {
+  const inp = document.getElementById("tutor-input");
+  const text = inp.value.trim(); if (!text) return;
+  state.tutorChat.push({ role:"user", text }); inp.value = ""; save(); renderTutor();
+  const mode = document.getElementById("tutor-mode").value;
+  if (!state.apiKey) {
+    const reply = "你刚才说得很好！如果想去中国留学，建议先打好HSK 3–4基础，再结合自己的兴趣选专业。\n(Бодит бүрэн AI зөвлөгөө авахын тулд Тохиргоо хэсгээс Gemini API түлхүүрээ оруулна уу.)";
+    state.tutorChat.push({ role:"ai", text:reply }); save(); renderTutor();
+    if (document.getElementById("tutor-auto-voice").checked) speakCN(reply);
+    return;
+  }
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.apiKey}`, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ contents:[{ parts:[{ text: `You are a knowledgeable Mandarin Chinese speaking tutor and study-abroad/career mentor for a Mongolian student (HSK 1-4). Mode: ${mode}. Give accurate, practical advice on Chinese universities, majors, scholarships, career paths, and HSK speaking/typing. Reply primarily in clear Chinese with concise Mongolian explanation. Student: ${text}` }] }] })
+    });
+    const data = await res.json();
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Хариу олдсонгүй.";
+    state.tutorChat.push({ role:"ai", text:reply }); save(); renderTutor();
+    if (document.getElementById("tutor-auto-voice").checked) speakCN(reply);
+  } catch (e) {
+    state.tutorChat.push({ role:"ai", text:"API холболтын алдаа гарлаа." }); save(); renderTutor();
+  }
+}
+
+/* Import / Export */
+function importVocabFile(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    const txt = ev.target.result; let added = 0;
+    if (file.name.endsWith(".json")) {
+      const arr = JSON.parse(txt);
+      if (Array.isArray(arr)) arr.forEach(x=>{ if(x.hanzi&&x.mn){ state.words.push({...x,id:"imp_"+Date.now()+"_"+added,status:x.status||"new",due:Date.now()}); added++; } });
+    } else {
+      txt.split(/\r?\n/).forEach((line,i)=>{
+        if(i===0 && line.toLowerCase().includes("hanzi")) return;
+        const p = line.split(",");
+        if(p.length>=3 && p[0].trim()){ state.words.push({id:"imp_"+Date.now()+"_"+added,hanzi:p[0].trim(),pinyin:(p[1]||"").trim(),mn:p[2].trim(),level:parseInt(p[3])||1,std:(p[4]||"3.0").trim(),status:"new",fav:false,due:Date.now()}); added++; }
+      });
+    }
+    save(); alert(`${added} үг нэмэгдлээ.`); renderDashboard();
+  };
+  r.readAsText(file);
+}
+function exportBackup() {
+  const b = new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a = document.createElement("a"); a.href=URL.createObjectURL(b); a.download="hsk_master_backup.json"; a.click();
+}
+function saveApiKey() { state.apiKey = document.getElementById("api-key-input").value.trim(); save(); alert("Хадгалагдлаа."); }
+function resetAll() { if(confirm("Бүх өгөгдлийг цэвэрлэх үү?")) { localStorage.removeItem("hsk_master_v4"); location.reload(); } }
+
+document.getElementById("api-key-input").value = state.apiKey || "";
+renderDashboard();
+</script>
+</body>
+</html>
